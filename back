@@ -1,0 +1,78 @@
+<?php
+ob_start();
+session_start();
+include 'header.php';
+include 'connect.php';
+if (isset($_SESSION['user'])) {
+
+if($_SESSION['group'] == '2' || $_SESSION['group'] == '1') {
+
+	if (isset($_GET['loginid'])) {
+	$loginid = $_GET['loginid'];
+	$packsql = "SELECT * FROM customer LEFT JOIN package ON customer.cuspackage = package.packageid LEFT JOIN card ON customer.cuspackage = card.cardpack WHERE cusid = '$loginid' AND cardstatus = 'Unused' LIMIT 1";
+	$packresult = $conn->query($packsql);
+	while($packrow = $packresult->fetch_assoc()) { 
+		$cardnumber = $packrow['cardnum'];
+		$cusuuniqid = $packrow['cussno'];
+		$userlogin = $packrow['cususerid'];
+		$cardscratch = $packrow['cardscratch'];
+		$cusid = $_GET['loginid'];
+		if ($packrow['packagecompany'] == 'Connect') { ?>
+			<?php
+					$sql6 = "UPDATE `card` SET  `cardstatus` =  'Used', carduser = '$cusid'  WHERE cardnum = $cardnumber";
+					$result6 = $conn->query($sql6);
+					if ($result6) {
+
+					}	
+			?>
+			<form name="myform" class="myform" method="post" action="http://www.connect.net.pk/modules/usermanagement/charge_scratch_card.php">		
+				<input type="hidden" id="__viewstate" name="__viewstate" value="/mL6eVv5M46WjVYP0lMjrmK+ZEEb6E0LnsygV8ZfVVWqf5l99jEphgfFTVtnO5o8RkgZkP65bdYHXOMDFLJX9Q==">							
+				<input type="hidden" name="form_timestamp" value="<?php echo date('Y-m-d G:i:s'); ?>">
+				<input type="hidden" name="do_action" value="charge">
+				<input type="hidden" name="user_id" value="<?php echo $cusuuniqid; ?>">
+				<table class="table inputarea" cellspacing="0" cellpadding="5">
+					<tbody><tr><td height="10px"></td></tr>
+						<tr>
+							<td width="60%"><input type="text" name="serialnumber" maxlength="8" value="<?php echo $cardnumber;?>"></td>
+						</tr>
+						<tr>
+							<td><input type="text" name="scratchcode" maxlength="16" value="<?php echo $cardscratch;?>"></td>
+						</tr>
+						<tr>
+							<td><input class="button" type="submit" name="Charge" value="Charge"></td>
+						</tr>
+						<tr><td height="10px"></td></tr>
+					</tbody>
+				</table>			
+			</form>
+			<script>
+					$(document).ready(function() {	
+						document.forms["myform"].submit();
+					});
+			</script>
+		<?php } else { ?>
+			<?php
+				$cusid = $_GET['loginid'];
+				$sql6 = "UPDATE `card` SET  `cardstatus` =  'Used', carduser = '$cusid' WHERE cardnum = '$cardnumber'";
+				$result6 = $conn->query($sql6);
+				if ($result6) {
+					echo "please note <br>card number : ".$cardnumber ."<br> Card scatch : ".$cardscratch."<br> has been update used, if there is any issue in updating card than please change status from status page";
+				}	
+			?>
+			<form id="formABC" action="https://panel.fariya.com/dealer_charge.php" method="POST">
+				<input type="hidden" name="STAGE" value="TWO">
+				<input type="text" name="loginname" value="<?php if (isset($_GET['loginid'])) { echo $userlogin; } ?>">
+				<input type="text" name="cardcode" value="<?php if (isset($_GET['loginid'])) { echo $cardnumber; } ?>">
+				<button id="btnSubmit" type="submit" class="button button1"><span>LOAD CARD</span></button>
+			</form>
+			<?php
+		}
+	}
+}
+}
+}
+ else {
+ header('Location: http://skyfast.com.pk/skyfastnetpay/index.php');
+ } 
+ob_end_flush(); 
+include 'footer.php'; ?>
